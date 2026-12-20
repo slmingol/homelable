@@ -1,0 +1,66 @@
+name: UI tests
+
+# Drives the real UI in Chromium against a built stack (e2e/). Every screen is checked for
+# console errors and failed requests, and each importer's dialog is opened from the picker.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      E2E_PASS: ci-only-password
+      E2E_SEED: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write the stack's .env
+        run: |
+          pip install --quiet bcrypt
+          HASH=$(python -c "import bcrypt,os; print(bcrypt.hashpw(os.environ['E2E_PASS'].encode(), bcrypt.gensalt()).decode())")
+          {
+            echo "SECRET_KEY=$(openssl rand -hex 24)"
+            echo "AUTH_MODE=local"
+            echo "AUTH_USERNAME=admin"
+            # The single quotes keep Docker from reading the $ in a bcrypt hash.
+            echo "AUTH_PASSWORD_HASH='${HASH}'"
+            echo "STATUS_CHECKER_ENABLED=false"
+          } > .env
+
+      - name: Build and start the stack
+        run: docker compose up -d --build --wait --wait-timeout 180
+
+      - name: Run the browser tests
+        run: |
+          docker build -t homelable-e2e -f e2e/Dockerfile e2e
+          mkdir -p e2e/report e2e/results
+          docker run --rm --network host --ipc=host \
+            -e E2E_BASE_URL=http://localhost:3000 -e E2E_PASS -e E2E_SEED \
+            -v "$PWD/e2e/report:/e2e/report" -v "$PWD/e2e/results:/e2e/results" \
+            homelable-e2e
+
+      - name: Show the stack's log when a test failed
+        if: failure()
+        run: docker compose logs --tail 200
+
+      - name: Keep the report and the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-report
+          path: |
+            e2e/report
+            e2e/results
+          retention-days: 14
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
