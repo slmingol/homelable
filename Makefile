@@ -22,7 +22,7 @@ DIM    := \033[2m
         logs logs-backend logs-frontend logs-mcp \
         logs-unifi logs-opnsense logs-pfsense \
         ps shell-backend shell-mcp \
-        db-stats db-query sync-test approve-source approve-firewalls snmp-enable auto-place sync-xcpng scan-now clean
+        db-stats db-query sync-test approve-source approve-firewalls snmp-enable auto-place sync-xcpng scan-now ui-test clean
 
 # ── help ─────────────────────────────────────────────────────
 help:
@@ -42,6 +42,7 @@ help:
 	@printf "  $(YELLOW)%-20s$(RESET)%s\n" "logs-unifi"    "Backend logs filtered: UniFi"
 	@printf "  $(YELLOW)%-20s$(RESET)%s\n" "logs-opnsense" "Backend logs filtered: OPNsense"
 	@printf "  $(YELLOW)%-20s$(RESET)%s\n" "logs-pfsense"  "Backend logs filtered: pfSense"
+	@printf "  $(YELLOW)%-20s$(RESET)%s\n" "ui-test"       "Browser tests (Playwright, in a container): make ui-test E2E_PASS=..."
 	@printf "\n$(BOLD)  INSPECT$(RESET)\n"
 	@printf "  $(GREEN)%-20s$(RESET)%s\n" "ps"            "Show running container status"
 	@printf "  $(GREEN)%-20s$(RESET)%s\n" "shell-backend" "Open shell in backend container"
@@ -175,6 +176,23 @@ sync-xcpng:
 scan-now:
 	@printf "$(BOLD)$(CYAN)══ Network scan ────────────────────────────────────$(RESET)\n"
 	@$(COMPOSE) exec -T -e MCP_SERVICE_KEY backend python3 - < $(SCRIPTS)/scan_now.py
+
+# ── browser tests ────────────────────────────────────────────
+# Runs e2e/ in a Playwright container against a running stack. Nothing is installed on the host.
+#   make ui-test E2E_BASE_URL=http://frontend:80 E2E_PASS=... E2E_NETWORK=homelable_homelable
+CONTAINER   ?= $(shell command -v podman >/dev/null 2>&1 && echo podman || echo docker)
+E2E_BASE_URL ?= http://frontend:80
+E2E_NETWORK  ?= homelable_homelable
+E2E_USER     ?= admin
+ui-test:
+	@test -n "$(E2E_PASS)" || { echo "Set E2E_PASS to the stack's admin password"; exit 2; }
+	@printf "$(BOLD)$(CYAN)══ Browser tests against $(E2E_BASE_URL) ──$(RESET)\n"
+	@$(CONTAINER) build -q -t homelable-e2e -f e2e/Dockerfile e2e
+	@mkdir -p e2e/report e2e/results
+	@$(CONTAINER) run --rm --network $(E2E_NETWORK) --ipc=host \
+	  -e E2E_BASE_URL=$(E2E_BASE_URL) -e E2E_USER=$(E2E_USER) -e E2E_PASS -e E2E_PFSENSE_URL \
+	  -v $(CURDIR)/e2e/report:/e2e/report:Z -v $(CURDIR)/e2e/results:/e2e/results:Z \
+	  homelable-e2e $(E2E_ARGS)
 
 clean:
 	@printf "$(BOLD)$(RED)══ Clean ────────────────────────────────────────────$(RESET)\n"

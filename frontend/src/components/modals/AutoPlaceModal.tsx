@@ -133,8 +133,8 @@ export function AutoPlaceModal({ open, onClose, onDone }: AutoPlaceModalProps) {
             </label>
 
             <p className="text-xs text-muted-foreground leading-relaxed">
-              LLDP walks all SNMP-enabled devices and places unplaced approved devices in a tier
-              layout. Check the box to also reposition existing nodes by topology.
+              LLDP walks all SNMP-enabled devices and places every unplaced device that is not hidden
+              in a tier layout. Check the box to also reposition existing nodes by topology.
             </p>
 
             {error && (
