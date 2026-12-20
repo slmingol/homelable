@@ -30,6 +30,7 @@ from app.services.pfsense_service import (
     _prefix,
     build_inventory,
     client_devices,
+    fetch_dhcp_hostname_macs,
     fetch_pfsense_inventory,
     firewall_device,
     normalize_pfsense_url,
@@ -519,3 +520,26 @@ def test_a_netmask_that_is_not_one_gives_no_prefix(mask: Any) -> None:
 def test_a_url_with_credentials_is_refused(raw: str) -> None:
     with pytest.raises(ValueError, match="no user name or password"):
         normalize_pfsense_url(raw)
+
+
+# --- the DHCP aliases the auto-placer uses -------------------------------------
+
+async def test_dhcp_aliases_map_every_named_lease_by_mac() -> None:
+    with patch("app.services.pfsense_service._client_for", side_effect=lambda key, verify: _fake(_lab())):
+        aliases = await fetch_dhcp_hostname_macs(url=_URL, api_key="k")
+    # "*" names nothing, a lease with no MAC has no key. Expired leases still count: the
+    # device may be back under that name.
+    assert aliases == {_NAS: "nas", "02:00:5e:00:00:0d": "gone", _FW_MAC: "self"}
+
+
+async def test_dhcp_aliases_are_empty_when_the_firewall_cannot_be_read() -> None:
+    with patch("app.services.pfsense_service._client_for", side_effect=lambda key, verify: _fake({})):
+        assert await fetch_dhcp_hostname_macs(url=_URL, api_key="k") == {}
+
+
+async def test_dhcp_aliases_are_empty_when_the_key_is_refused() -> None:
+    with patch(
+        "app.services.pfsense_service._client_for",
+        side_effect=lambda key, verify: _fake({PATH_LEASES: (401, {})}),
+    ):
+        assert await fetch_dhcp_hostname_macs(url=_URL, api_key="bad") == {}

@@ -524,6 +524,13 @@ export const snmpPollApi = {
 }
 
 export const designsApi = {
+  /** Place unplaced devices from the network topology. `force` also re-lays out the placed ones. */
+  autoPlace: (designId: string, force = false) =>
+    api.post<{ nodes_placed: number; nodes_moved: number; edges_created: number; skipped: number }>(
+      `/designs/${designId}/auto-place`,
+      null,
+      { params: force ? { force: true } : undefined },
+    ),
   list: () => api.get<import('@/types').Design[]>('/designs'),
   create: (data: { name: string; icon?: string; design_type?: string }) =>
     api.post<import('@/types').Design>('/designs', data),

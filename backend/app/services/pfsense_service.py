@@ -492,3 +492,25 @@ async def test_pfsense_connection(
     if snap.forbidden:
         message += f"; the key may not read {len(snap.forbidden)} endpoint(s): {', '.join(snap.forbidden)}"
     return True, message, counts
+
+
+async def fetch_dhcp_hostname_macs(*, url: str, api_key: str, verify_tls: bool = False) -> dict[str, str]:
+    """{MAC: hostname} for every DHCP lease that has a name, expired ones included.
+
+    The auto-placer uses it to find a device whose MAC changed (a phone with a
+    randomized WiFi address) by the name it asks for. Reads only the leases.
+    Any failure returns an empty map: placement goes on without the aliases.
+    """
+    try:
+        async with _client_for(api_key, verify_tls) as client:
+            api = _Api(client, url)
+            rows = _rows(await api.get(PATH_LEASES, PfsenseSnapshot())) or []
+    except ConnectionError as exc:
+        logger.warning("pfSense DHCP aliases unavailable: %s", exc)
+        return {}
+    out: dict[str, str] = {}
+    for row in rows:
+        parsed = _lease(row)
+        if parsed and parsed[1].hostname:
+            out[parsed[0]] = parsed[1].hostname
+    return out

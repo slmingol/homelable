@@ -48,6 +48,7 @@ import { DeviceInventoryModal } from '@/components/modals/DeviceInventoryModal'
 import { ScanHistoryModal } from '@/components/modals/ScanHistoryModal'
 import { ShortcutsModal } from '@/components/modals/ShortcutsModal'
 import { ConfirmAddToGroupModal } from '@/components/modals/ConfirmAddToGroupModal'
+import { AutoPlaceModal } from '@/components/modals/AutoPlaceModal'
 import { useCanvasStore } from '@/stores/canvasStore'
 import { useDesignStore } from '@/stores/designStore'
 import { useAuthStore } from '@/stores/authStore'
@@ -154,6 +155,7 @@ export default function App() {
   // The one import modal open, if any.
   const [openImporter, setOpenImporter] = useState<ImportSourceKey | null>(null)
   const [importPickerOpen, setImportPickerOpen] = useState(false)
+  const [autoPlaceOpen, setAutoPlaceOpen] = useState(false)
 
   const closeImporter = useCallback(() => setOpenImporter(null), [])
   const importStarted = (key: ImportSourceKey) => () => {
@@ -569,6 +571,7 @@ export default function App() {
             <Toolbar
               onSave={handleSave}
               onAutoLayout={handleAutoLayout}
+              onAutoPlaceTopo={() => setAutoPlaceOpen(true)}
               onExport={handleExport}
               onChangeStyle={() => setThemeModalOpen(true)}
               onUndo={undo}
@@ -956,6 +959,13 @@ export default function App() {
           open={exportModalOpen}
           onClose={() => setExportModalOpen(false)}
           getElement={() => canvasRef.current?.querySelector<HTMLElement>('.react-flow') ?? null}
+        />
+
+        <AutoPlaceModal
+          open={autoPlaceOpen}
+          onClose={() => setAutoPlaceOpen(false)}
+          // The placer wrote nodes and edges on the server: read the canvas again.
+          onDone={handleRetryLoad}
         />
 
         <Toaster theme={interfaceIsLight ? 'light' : 'dark'} position="bottom-right" />

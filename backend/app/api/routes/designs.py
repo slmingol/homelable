@@ -17,6 +17,7 @@ from app.schemas.designs import (
     DiscoveredLink,
     DiscoveredLinksResponse,
 )
+from app.services.auto_place import run_auto_place
 from app.services.design_order import LIST_ORDER, next_design_position
 from app.services.discovered_links import REVIEWED_SOURCES, links_for_design
 from app.services.doc_links import unlink_documents
@@ -284,6 +285,23 @@ async def update_design(
     await db.commit()
     await db.refresh(design)
     return DesignResponse.model_validate(design)
+
+
+@router.post("/{design_id}/auto-place")
+async def auto_place_topology(
+    design_id: str,
+    force: bool = False,
+    db: AsyncSession = Depends(get_db),
+    _: str = Depends(get_current_user),
+) -> dict[str, Any]:
+    """Place unplaced devices on a design using the network topology.
+
+    force=true also repositions already-placed nodes.
+    """
+    design = await db.get(Design, design_id)
+    if not design:
+        raise HTTPException(404, "Design not found")
+    return await run_auto_place(design_id=design_id, db=db, force=force)
 
 
 @router.delete("/{design_id}", status_code=204)
