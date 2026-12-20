@@ -214,6 +214,7 @@ SYNC_IMPORTERS: dict[str, str] = {
     "snmp": "SNMP",
     "opnsense": "OPNsense",
     "pfsense": "pfSense",
+    "xcpng": "XCP-ng",
 }
 MIN_SYNC_INTERVAL = 300
 
