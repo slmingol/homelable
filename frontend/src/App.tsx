@@ -32,6 +32,7 @@ import { SnmpImportModal } from '@/components/snmp/SnmpImportModal'
 import { OmadaImportModal } from '@/components/omada/OmadaImportModal'
 import { OpnsenseImportModal } from '@/components/opnsense/OpnsenseImportModal'
 import { PfsenseImportModal } from '@/components/pfsense/PfsenseImportModal'
+import { XcpngImportModal } from '@/components/xcpng/XcpngImportModal'
 import { TailscaleImportModal } from '@/components/tailscale/TailscaleImportModal'
 import { ImportSourceModal, type ImportSourceKey } from '@/components/modals/ImportSourceModal'
 import { IMPORTER } from '@/utils/importers'
@@ -740,6 +741,11 @@ export default function App() {
             />
             <OpnsenseImportModal
               open={openImporter === 'opnsense'}
+              onClose={closeImporter}
+              onInventoryImported={() => openInventoryModal()}
+            />
+            <XcpngImportModal
+              open={openImporter === 'xcpng'}
               onClose={closeImporter}
               onInventoryImported={() => openInventoryModal()}
             />

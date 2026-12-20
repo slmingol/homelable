@@ -3,6 +3,7 @@
 import {
   proxmoxApi,
   unraidApi,
+  xcpngApi,
   zigbeeApi,
   zwaveApi,
   unifiApi,
@@ -39,6 +40,11 @@ export const UNRAID_SYNC = defineAutoSync({
   initial: { include_offline: true },
   extra: (c) => ({ include_offline: c.include_offline }),
   synced: () => 'Unraid sync started',
+})
+
+export const XCPNG_SYNC = defineAutoSync({
+  key: 'xcpng', api: xcpngApi, initial: {}, extra: () => ({}),
+  synced: () => 'XCP-ng sync started',
 })
 
 export const ZIGBEE_SYNC = defineAutoSync({

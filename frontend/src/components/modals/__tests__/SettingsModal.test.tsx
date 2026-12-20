@@ -50,6 +50,12 @@ vi.mock('@/api/client', () => ({
     saveConfig: vi.fn(),
     syncNow: vi.fn(),
   },
+  // Not configured, so its section stays hidden.
+  xcpngApi: {
+    getConfig: vi.fn(() => Promise.reject(new Error('not configured'))),
+    saveConfig: vi.fn(),
+    syncNow: vi.fn(),
+  },
   // Same; covered in SettingsModalPfsense.test.tsx.
   pfsenseApi: {
     getConfig: vi.fn(() => Promise.reject(new Error('not configured'))),

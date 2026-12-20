@@ -2,7 +2,7 @@ import { Fragment, useState, useEffect, useCallback } from 'react'
 import { toast } from 'sonner'
 import {
   Globe, Router, Network, Server, Layers, Box, Container, HardDrive,
-  Cpu, Wifi, Camera, Printer, Monitor, Laptop, Smartphone, PlugZap, Anchor, Package, Circle, Flame,
+  Cpu, Wifi, Camera, Printer, Monitor, Laptop, Smartphone, PlugZap, Anchor, Package, Circle, Flame, Home,
   Radio, Zap, Lightbulb, RadioTower, Share2, BrainCircuit,
   type LucideIcon,
 } from 'lucide-react'
@@ -28,7 +28,7 @@ import { MarkerShapePicker } from './MarkerShapePicker'
 
 const NODE_TYPE_GROUPS: { label: string; types: NodeType[] }[] = [
   { label: 'Hardware',       types: ['isp', 'router', 'firewall', 'switch', 'server', 'ai_server', 'nas', 'kvm', 'ap', 'printer'] },
-  { label: 'Virtualization', types: ['proxmox', 'vm', 'lxc', 'docker_host', 'docker_container'] },
+  { label: 'Virtualization', types: ['proxmox', 'xcpng', 'vm', 'lxc', 'docker_host', 'docker_container'] },
   { label: 'IoT',            types: ['iot', 'camera', 'cpl'] },
   { label: 'Zigbee',         types: ['zigbee_coordinator', 'zigbee_router', 'zigbee_enddevice'] },
   { label: 'Z-Wave',         types: ['zwave_coordinator', 'zwave_router', 'zwave_enddevice'] },
@@ -39,7 +39,7 @@ const NODE_TYPE_GROUPS: { label: string; types: NodeType[] }[] = [
 const EDITABLE_EDGE_TYPES: EdgeType[] = ['ethernet', 'wifi', 'iot', 'vlan', 'virtual', 'cluster', 'fibre', 'electrical', 'zigbee_mesh']
 
 const NODE_ICONS: Record<string, LucideIcon> = {
-  isp: Globe, router: Router, firewall: Flame, switch: Network, server: Server, ai_server: BrainCircuit, proxmox: Layers,
+  isp: Globe, router: Router, firewall: Flame, switch: Network, server: Server, ai_server: BrainCircuit, proxmox: Layers, xcpng: Layers, hub: Home,
   vm: Box, lxc: Container, nas: HardDrive, iot: Cpu, ap: Wifi,
   camera: Camera, printer: Printer, computer: Monitor, laptop: Laptop, mobile: Smartphone, cpl: PlugZap,
   docker_host: Anchor, docker_container: Package,
