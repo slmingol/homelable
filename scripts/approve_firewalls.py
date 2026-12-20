@@ -2,7 +2,8 @@
 
 Looks for pending devices whose hostname matches known firewall/router patterns
 (opnsense, pfsense, vyos, openwrt, unifi-gw, udm) and patches them to
-type=firewall, status=approved so they appear at t0 in the auto-place layout.
+type=firewall so they appear at t0 in the auto-place layout. Auto-place places every
+non-hidden device, so they need not be approved first (a PATCH cannot change the status).
 
 Usage: make approve-firewalls
 """
@@ -51,10 +52,10 @@ async def main() -> None:
             r = await c.patch(
                 f"{BASE}/scan/pending/{dev['id']}",
                 headers=headers,
-                json={"type": "firewall", "suggested_type": "firewall", "status": "approved"},
+                json={"type": "firewall", "suggested_type": "firewall"},
             )
             if r.status_code == 200:
-                print(f"    approved+retyped: {label}")
+                print(f"    retyped: {label}")
             else:
                 print(f"    FAILED: {label} — {r.status_code} {r.text[:80]}")
 

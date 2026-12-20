@@ -13,6 +13,7 @@ const mockPending = vi.fn()
 const mockStop = vi.fn()
 
 vi.mock('@/api/client', () => ({
+  snmpPollApi: { metrics: vi.fn(() => Promise.resolve({ data: [] })), poll: vi.fn(), discover: vi.fn(), neighbors: vi.fn() },
   scanApi: {
     updatePending: vi.fn(),
     rescanDevice: (...a: unknown[]) => mockRescanDevice(...a),

@@ -12,6 +12,7 @@ const mockUpdatePending = vi.fn()
 
 vi.mock('@/api/client', () => ({
   scanApi: { updatePending: (...a: unknown[]) => mockUpdatePending(...a) },
+  snmpPollApi: { metrics: vi.fn(() => Promise.resolve({ data: [] })), poll: vi.fn(), discover: vi.fn(), neighbors: vi.fn() },
 }))
 
 vi.mock('sonner', async () => (await import('@/test/mocks')).mockSonner())

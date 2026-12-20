@@ -2,7 +2,7 @@ import axios from 'axios'
 import { API_BASE_URL } from '@/utils/basePath'
 import { useAuthStore } from '@/stores/authStore'
 import type { AuthMode, AuthUser } from '@/stores/authStore'
-import type { InventoryEntry } from '@/types'
+import type { InventoryEntry, LldpNeighbor, SnmpMetric } from '@/types'
 import type { ImporterKey } from '@/utils/importers'
 
 export const api = axios.create({
@@ -259,6 +259,13 @@ export const scanApi = {
   bulkHide: (ids: string[]) => api.post<{ hidden: number; skipped: number }>('/scan/pending/bulk-hide', { device_ids: ids }),
   restore: (id: string) => api.post<{ restored: boolean; device_id: string }>(`/scan/pending/${id}/restore`),
   bulkRestore: (ids: string[]) => api.post<{ restored: number; skipped: number }>('/scan/pending/bulk-restore', { device_ids: ids }),
+  bulkSnmp: (ids: string[], enabled: boolean, community?: string, port?: number) =>
+    api.post<{ updated: number; snmp_enabled: boolean }>('/scan/bulk-snmp', {
+      device_ids: ids,
+      snmp_enabled: enabled,
+      ...(community !== undefined && { snmp_community: community }),
+      ...(port !== undefined && { snmp_port: port }),
+    }),
   stop: (runId: string) => api.post(`/scan/${runId}/stop`),
   getConfig: () => api.get<ScanConfigData>('/scan/config'),
   saveConfig: (data: ScanConfigData) => api.post('/scan/config', data),
@@ -505,6 +512,15 @@ export const unraidApi = {
 
   importNetwork: (data: UnraidConnection) =>
     api.post<import('@/components/unraid/types').UnraidImportResponse>('/unraid/import', data),
+}
+
+/** Per-device SNMP polling and LLDP discovery. The SNMP switch import is `snmpApi`. */
+export const snmpPollApi = {
+  metrics: (deviceId: string) => api.get<SnmpMetric[]>(`/snmp-poll/${deviceId}/metrics`),
+  poll: (deviceId: string) => api.post<SnmpMetric[]>(`/snmp-poll/${deviceId}/poll`),
+  neighbors: (deviceId: string) => api.get<LldpNeighbor[]>(`/snmp-poll/${deviceId}/neighbors`),
+  discover: (deviceId: string) =>
+    api.post<{ neighbors: LldpNeighbor[]; edges_created: number }>(`/snmp-poll/${deviceId}/discover`),
 }
 
 export const designsApi = {

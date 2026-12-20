@@ -314,6 +314,13 @@ class Settings(BaseSettings):
     xcpng_sync_enabled: bool = False
     xcpng_sync_interval: int = 3600  # seconds (floor 300 enforced on write)
 
+    # SNMP polling of per-device OIDs, and LLDP/CDP topology discovery over SNMP.
+    # Devices opt in individually (device_inventory.snmp_enabled).
+    snmp_poll_enabled: bool = False
+    snmp_poll_interval: int = 300
+    lldp_discovery_enabled: bool = False
+    lldp_discovery_interval: int = 3600
+
     # pfSense, through the REST API v2 package (pfrest.org): an API key from
     # System > REST API > Keys. Read-only.
     pfsense_url: str = ""
@@ -477,6 +484,12 @@ class Settings(BaseSettings):
                     setattr(self, f"{kind}_sync_enabled", bool(data[f"{kind}_sync_enabled"]))
                 if f"{kind}_sync_interval" in data:
                     setattr(self, f"{kind}_sync_interval", int(data[f"{kind}_sync_interval"]))
+            for key in ("snmp_poll_enabled", "lldp_discovery_enabled"):
+                if key in data:
+                    setattr(self, key, bool(data[key]))
+            for key in ("snmp_poll_interval", "lldp_discovery_interval"):
+                if key in data:
+                    setattr(self, key, int(data[key]))
             if "proxmox_sync_include_network" in data:
                 self.proxmox_sync_include_network = bool(data["proxmox_sync_include_network"])
             if "unraid_sync_include_offline" in data:
@@ -541,6 +554,10 @@ class Settings(BaseSettings):
             "opnsense_import_infrastructure": self.opnsense_import_infrastructure,
             "opnsense_import_dhcp_clients": self.opnsense_import_dhcp_clients,
             "opnsense_import_arp_clients": self.opnsense_import_arp_clients,
+            "snmp_poll_enabled": self.snmp_poll_enabled,
+            "snmp_poll_interval": self.snmp_poll_interval,
+            "lldp_discovery_enabled": self.lldp_discovery_enabled,
+            "lldp_discovery_interval": self.lldp_discovery_interval,
             "pfsense_import_infrastructure": self.pfsense_import_infrastructure,
             "pfsense_import_dhcp_clients": self.pfsense_import_dhcp_clients,
             "pfsense_import_arp_clients": self.pfsense_import_arp_clients,

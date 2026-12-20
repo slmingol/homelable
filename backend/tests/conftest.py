@@ -120,5 +120,8 @@ def no_syncs():
     def apply(mock_settings) -> None:
         for kind in SYNC_IMPORTERS:
             setattr(mock_settings, f"{kind}_sync_enabled", False)
+        # The SNMP poll and LLDP jobs are not importers, and are as truthy on a mock.
+        mock_settings.snmp_poll_enabled = False
+        mock_settings.lldp_discovery_enabled = False
 
     return apply

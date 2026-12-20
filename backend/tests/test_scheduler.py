@@ -565,3 +565,74 @@ async def test_run_sync_skips_a_disabled_importer():
         mock_settings.unifi_sync_enabled = False
         await _run_sync("unifi")
     auto_sync.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
+# SNMP polling and LLDP discovery jobs
+# ---------------------------------------------------------------------------
+
+def test_set_snmp_poll_enabled_adds_and_removes_job():
+    from app.core.scheduler import set_snmp_poll_enabled
+
+    mock_sched = MagicMock()
+    mock_sched.running = True
+    with patch("app.core.scheduler.scheduler", mock_sched), \
+         patch("app.core.scheduler.settings") as mock_settings:
+        mock_settings.snmp_poll_interval = 300
+        mock_sched.get_job.return_value = None
+        set_snmp_poll_enabled(True)
+        mock_sched.add_job.assert_called_once()
+        assert mock_sched.add_job.call_args.kwargs["id"] == "snmp_poll"
+        mock_sched.get_job.return_value = MagicMock()
+        set_snmp_poll_enabled(False)
+        mock_sched.remove_job.assert_called_once_with("snmp_poll")
+
+
+def test_set_lldp_discovery_enabled_adds_and_removes_job():
+    from app.core.scheduler import set_lldp_discovery_enabled
+
+    mock_sched = MagicMock()
+    mock_sched.running = True
+    with patch("app.core.scheduler.scheduler", mock_sched), \
+         patch("app.core.scheduler.settings") as mock_settings:
+        mock_settings.lldp_discovery_interval = 3600
+        mock_sched.get_job.return_value = None
+        set_lldp_discovery_enabled(True)
+        assert mock_sched.add_job.call_args.kwargs["id"] == "lldp_discovery"
+        mock_sched.get_job.return_value = MagicMock()
+        set_lldp_discovery_enabled(False)
+        mock_sched.remove_job.assert_called_once_with("lldp_discovery")
+
+
+@pytest.mark.asyncio
+async def test_run_snmp_poll_stores_metrics_for_enabled_devices_only(mem_db):
+    from sqlalchemy import select
+
+    from app.core.scheduler import _run_snmp_poll
+    from app.db.models import SnmpMetric
+
+    async with mem_db() as db:
+        on = InventoryDevice(ip="10.0.0.1", status="approved", snmp_enabled=True,
+                             discovery_source="scan", discovery_sources=["scan"])
+        off = InventoryDevice(ip="10.0.0.2", status="approved", snmp_enabled=False,
+                              discovery_source="scan", discovery_sources=["scan"])
+        hidden = InventoryDevice(ip="10.0.0.3", status="hidden", snmp_enabled=True,
+                                 discovery_source="scan", discovery_sources=["scan"])
+        db.add_all([on, off, hidden])
+        await db.commit()
+        on_id = on.id
+
+    polled: list[str] = []
+
+    async def fake_poll(host, *_args, **_kwargs):
+        polled.append(host)
+        return [{"oid": "1.3.6.1.2.1.1.5.0", "label": "sysName", "value": "sw", "value_type": "string"}]
+
+    with patch("app.core.scheduler.AsyncSessionLocal", mem_db), \
+         patch("app.services.snmp_poll.poll_device", side_effect=fake_poll):
+        await _run_snmp_poll()
+
+    assert polled == ["10.0.0.1"]
+    async with mem_db() as db:
+        rows = (await db.execute(select(SnmpMetric))).scalars().all()
+    assert [(r.device_id, r.label, r.value) for r in rows] == [(on_id, "sysName", "sw")]

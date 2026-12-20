@@ -10,6 +10,7 @@ import type { InventoryEntry } from '@/types'
 const mockUpdatePending = vi.fn()
 
 vi.mock('@/api/client', () => ({
+  snmpPollApi: { metrics: vi.fn(() => Promise.resolve({ data: [] })), poll: vi.fn(), discover: vi.fn(), neighbors: vi.fn() },
   scanApi: {
     updatePending: (...a: unknown[]) => mockUpdatePending(...a),
   },
